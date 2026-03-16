@@ -10,26 +10,29 @@ const endpoints = [
   {
     method: "GET",
     path: "/todos",
-    description: "Returns a JSON array of all todos",
+    description: "Returns todos. Supports pagination, sorting, and filtering via query params: page, limit, sortBy, order, completed, search",
     requestBody: null,
-    responseExample: `[
-  { "id": 1, "title": "Buy groceries", "completed": false },
-  { "id": 2, "title": "Walk the dog", "completed": true }
-]`,
+    responseExample: `{
+  "data": [
+    { "id": 1, "title": "Buy groceries", "completed": false, "assignee": null },
+    { "id": 2, "title": "Walk the dog", "completed": true, "assignee": "Polina" }
+  ],
+  "pagination": { "page": 1, "limit": 10, "total": 2, "totalPages": 1 }
+}`,
   },
   {
     method: "POST",
     path: "/todos",
     description: "Creates a new todo. Returns the created todo with an id",
     requestBody: `{ "title": "Buy groceries" }`,
-    responseExample: `{ "id": 3, "title": "Buy groceries", "completed": false }`,
+    responseExample: `{ "id": 3, "title": "Buy groceries", "completed": false, "assignee": null }`,
   },
   {
     method: "PUT",
     path: "/todos/:id",
     description: "Updates an existing todo (title, completed). Returns the updated todo",
     requestBody: `{ "title": "Updated title", "completed": true }`,
-    responseExample: `{ "id": 1, "title": "Updated title", "completed": true }`,
+    responseExample: `{ "id": 1, "title": "Updated title", "completed": true, "assignee": null }`,
   },
   {
     method: "DELETE",
@@ -37,6 +40,13 @@ const endpoints = [
     description: "Deletes a todo by id",
     requestBody: null,
     responseExample: `200 OK or 204 No Content`,
+  },
+  {
+    method: "PATCH",
+    path: "/todos/:id/assign",
+    description: "Assigns a person to a todo. Send fullname: null to unassign",
+    requestBody: `{ "fullname": "Polina" }`,
+    responseExample: `{ "id": 1, "title": "Buy groceries", "completed": false, "assignee": "Polina" }`,
   },
 ];
 
@@ -60,6 +70,11 @@ const methodStyle: Record<string, { badge: string; border: string; bg: string }>
     badge: "bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300",
     border: "border-red-200 dark:border-red-800/50",
     bg: "bg-red-50/50 dark:bg-red-900/10",
+  },
+  PATCH: {
+    badge: "bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300",
+    border: "border-purple-200 dark:border-purple-800/50",
+    bg: "bg-purple-50/50 dark:bg-purple-900/10",
   },
 };
 
@@ -99,7 +114,8 @@ export default function ApiSpec() {
 {`{
   "id":        number,    // auto-generated
   "title":     string,    // from request body
-  "completed": boolean    // default: false
+  "completed": boolean,   // default: false
+  "assignee":  string|null // default: null
 }`}
           </pre>
         </div>

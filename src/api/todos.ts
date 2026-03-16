@@ -1,9 +1,24 @@
-import { Todo, CreateTodoRequest, UpdateTodoRequest } from "@/types/todo";
+import { Todo, CreateTodoRequest, UpdateTodoRequest, AssignTodoRequest, PaginatedResponse, TodoQueryParams } from "@/types/todo";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export async function getTodos(): Promise<Todo[]> {
   const res = await fetch(`${API_BASE_URL}/todos`);
+  if (!res.ok) throw new Error("Failed to fetch todos");
+  return res.json();
+}
+
+export async function getTodosPaginated(params?: TodoQueryParams): Promise<PaginatedResponse> {
+  const url = new URL(`${API_BASE_URL}/todos`);
+  if (params) {
+    if (params.page != null) url.searchParams.set("page", String(params.page));
+    if (params.limit != null) url.searchParams.set("limit", String(params.limit));
+    if (params.sortBy) url.searchParams.set("sortBy", params.sortBy);
+    if (params.order) url.searchParams.set("order", params.order);
+    if (params.completed != null) url.searchParams.set("completed", String(params.completed));
+    if (params.search) url.searchParams.set("search", params.search);
+  }
+  const res = await fetch(url.toString());
   if (!res.ok) throw new Error("Failed to fetch todos");
   return res.json();
 }
@@ -33,4 +48,14 @@ export async function deleteTodo(id: number): Promise<void> {
     method: "DELETE",
   });
   if (!res.ok) throw new Error("Failed to delete todo");
+}
+
+export async function assignTodo(id: number, data: AssignTodoRequest): Promise<Todo> {
+  const res = await fetch(`${API_BASE_URL}/todos/${id}/assign`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error("Failed to assign todo");
+  return res.json();
 }

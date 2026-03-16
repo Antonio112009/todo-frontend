@@ -1,110 +1,98 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
-import { Todo } from "@/types/todo";
-import TodoForm from "@/components/TodoForm";
-import TodoList from "@/components/TodoList";
-import { useLoggedFetch } from "@/hooks/useLoggedFetch";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import Link from "next/link";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+const tasks = [
+  {
+    href: "/task-2",
+    title: "Task 1: Basic CRUD",
+    description:
+      "Core todo management with create, read, update, and delete operations. Demonstrates REST API integration with GET, POST, PUT, and DELETE endpoints.",
+    features: ["Create todos", "Toggle completion", "Delete todos", "Activity logging"],
+    badge: "Foundation",
+    badgeColor: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300",
+  },
+  {
+    href: "/task-2",
+    title: "Task 2: Extended Features",
+    description:
+      "Builds on Task 1 with pagination, filtering, sorting, and person assignment. Uses query parameters and the PATCH /todos/:id/assign endpoint.",
+    features: [
+      "Pagination (page + limit)",
+      "Sort by field & order",
+      "Filter by status & search",
+      "Assign person to todo",
+    ],
+    badge: "Extension",
+    badgeColor: "bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300",
+  },
+];
 
-export default function TodosPage() {
-  const [todos, setTodos] = useState<Todo[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const loggedFetch = useLoggedFetch("app");
-
-  const fetchTodos = useCallback(async () => {
-    try {
-      setError(null);
-      const res = await loggedFetch(`${API_BASE_URL}/todos`);
-      if (!res.ok) throw new Error("Failed to fetch todos");
-      const data = await res.json();
-      setTodos(data);
-    } catch {
-      setError(
-        "Could not connect to the backend. Make sure the API server is running."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [loggedFetch]);
-
-  useEffect(() => {
-    fetchTodos();
-  }, [fetchTodos]);
-
-  async function handleAdd(title: string) {
-    try {
-      const res = await loggedFetch(`${API_BASE_URL}/todos`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title }),
-      });
-      if (!res.ok) throw new Error("Failed to create todo");
-      const newTodo = await res.json();
-      setTodos((prev) => [...prev, newTodo]);
-    } catch {
-      setError("Failed to add todo. Check backend connection.");
-    }
-  }
-
-  async function handleToggle(id: number, completed: boolean) {
-    try {
-      const res = await loggedFetch(`${API_BASE_URL}/todos/${id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ completed }),
-      });
-      if (!res.ok) throw new Error("Failed to update todo");
-      const updated = await res.json();
-      setTodos((prev) => prev.map((t) => (t.id === id ? updated : t)));
-    } catch {
-      setError("Failed to update todo. Check backend connection.");
-    }
-  }
-
-  async function handleDelete(id: number) {
-    try {
-      const res = await loggedFetch(`${API_BASE_URL}/todos/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) throw new Error("Failed to delete todo");
-      setTodos((prev) => prev.filter((t) => t.id !== id));
-    } catch {
-      setError("Failed to delete todo. Check backend connection.");
-    }
-  }
-
+export default function OverviewPage() {
   return (
-    <Card>
-      <CardContent className="space-y-4">
-        <TodoForm onAdd={handleAdd} />
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Project Overview</CardTitle>
+          <CardDescription>
+            A full-stack todo application demonstrating REST API design, frontend integration, and testing. 
+            Each task builds on the previous one, adding more features and API endpoints.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {tasks.map((task) => (
+            <Link key={task.title} href={task.href} className="block group">
+              <div className="rounded-lg border border-border bg-card p-4 transition-all hover:shadow-md hover:border-primary/30 group-hover:bg-muted/30">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-sm group-hover:text-primary transition-colors">
+                        {task.title}
+                      </h3>
+                      <Badge className={`text-[10px] px-1.5 py-0 ${task.badgeColor}`}>
+                        {task.badge}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {task.description}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {task.features.map((f) => (
+                        <Badge key={f} variant="outline" className="text-[10px] font-normal">
+                          {f}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <span className="text-muted-foreground group-hover:text-primary transition-colors mt-1">
+                    →
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </CardContent>
+      </Card>
 
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription className="flex items-center justify-between">
-              {error}
-              <Button variant="link" size="sm" onClick={fetchTodos}>
-                Retry
-              </Button>
-            </AlertDescription>
-          </Alert>
-        )}
-
-        {loading ? (
-          <p className="py-8 text-center text-muted-foreground">Loading…</p>
-        ) : (
-          <TodoList
-            todos={todos}
-            onToggle={handleToggle}
-            onDelete={handleDelete}
-          />
-        )}
-      </CardContent>
-    </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Quick Links</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-3">
+            <Link href="/api" className="rounded-lg border border-border p-3 text-center hover:shadow-sm hover:border-primary/30 transition-all">
+              <div className="text-sm font-medium">📋 API Spec</div>
+              <div className="text-xs text-muted-foreground mt-1">View endpoint docs</div>
+            </Link>
+            <Link href="/test" className="rounded-lg border border-border p-3 text-center hover:shadow-sm hover:border-primary/30 transition-all">
+              <div className="text-sm font-medium">🧪 Test Backend</div>
+              <div className="text-xs text-muted-foreground mt-1">Run automated tests</div>
+            </Link>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
