@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Todo App" },
+  { href: "/", label: "Overview" },
+  { href: "/task-2", label: "Task 2: Extended" },
   { href: "/api", label: "API Spec" },
   { href: "/test", label: "Test Backend" },
 ];
