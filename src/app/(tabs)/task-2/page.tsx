@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { Todo, PaginatedResponse } from "@/types/todo";
+import { Todo, PaginatedResponse, TodoQueryParams } from "@/types/todo";
+import { getTodosPaginated } from "@/api/todos";
 import TodoForm from "@/components/TodoForm";
 import TodoList2 from "@/components/TodoList2";
 import TodoFilters from "@/components/TodoFilters";
@@ -38,28 +39,26 @@ export default function Task2Page() {
     try {
       setError(null);
       setLoading(true);
-      const params = new URLSearchParams();
-      params.set("page", String(page));
-      params.set("limit", String(limit));
-      if (sortBy) params.set("sortBy", sortBy);
-      if (order) params.set("order", order);
-      if (completedFilter !== "all") params.set("completed", completedFilter);
-      if (search.trim()) params.set("search", search.trim());
+      const queryParams: TodoQueryParams = {
+        page,
+        limit,
+        sortBy: sortBy as TodoQueryParams["sortBy"],
+        order: order as TodoQueryParams["order"],
+        ...(completedFilter !== "all" && { completed: completedFilter === "true" }),
+        ...(search.trim() && { search: search.trim() }),
+      };
 
-      const res = await loggedFetch(`${API_BASE_URL}/todos?${params.toString()}`);
-      if (!res.ok) throw new Error("Failed to fetch todos");
-      const data = await res.json();
+      const data = await getTodosPaginated(queryParams, loggedFetch);
 
       // Handle both paginated and plain array responses
       if (Array.isArray(data)) {
-        setTodos(data);
-        setTotal(data.length);
+        setTodos(data as unknown as Todo[]);
+        setTotal((data as unknown as Todo[]).length);
         setTotalPages(1);
       } else {
-        const paginated = data as PaginatedResponse;
-        setTodos(paginated.data);
-        setTotal(paginated.pagination.total);
-        setTotalPages(paginated.pagination.totalPages);
+        setTodos(data.data);
+        setTotal(data.pagination.total);
+        setTotalPages(data.pagination.totalPages);
       }
     } catch {
       setError(

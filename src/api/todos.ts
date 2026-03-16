@@ -8,7 +8,9 @@ export async function getTodos(): Promise<Todo[]> {
   return res.json();
 }
 
-export async function getTodosPaginated(params?: TodoQueryParams): Promise<PaginatedResponse> {
+type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
+
+export function buildTodosUrl(params?: TodoQueryParams): string {
   const url = new URL(`${API_BASE_URL}/todos`);
   if (params) {
     if (params.page != null) url.searchParams.set("page", String(params.page));
@@ -18,7 +20,11 @@ export async function getTodosPaginated(params?: TodoQueryParams): Promise<Pagin
     if (params.completed != null) url.searchParams.set("completed", String(params.completed));
     if (params.search) url.searchParams.set("search", params.search);
   }
-  const res = await fetch(url.toString());
+  return url.toString();
+}
+
+export async function getTodosPaginated(params?: TodoQueryParams, fetchFn: FetchFn = fetch): Promise<PaginatedResponse> {
+  const res = await fetchFn(buildTodosUrl(params));
   if (!res.ok) throw new Error("Failed to fetch todos");
   return res.json();
 }
